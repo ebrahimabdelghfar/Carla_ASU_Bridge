@@ -89,7 +89,7 @@ dynamic_props:
 # Ego Vehicle
 vehicle:
   # CARLA blueprint filter string (partial match allowed, e.g. "vehicle.*")
-  blueprint: "vehicle.vehicle.asurt_fsai"
+  blueprint: "vehicle.lincoln.mkz_2017"
 
   # role_name is used as the ROS actor name (visible in /carla/<role_name>/...)
   role_name: "hero"
@@ -134,7 +134,7 @@ vehicle:
   # Engine & Physics
   physics:
     # Set to false to skip apply_physics_control() and keep blueprint defaults.
-    enabled: false
+    enabled: true
 
     mass: 240.0              # kg
     drag_coefficient: 0.426     # aerodynamic Cd
