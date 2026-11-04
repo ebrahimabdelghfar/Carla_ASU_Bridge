@@ -185,7 +185,8 @@ void CarlaTelemetryNode::setup_vehicle() {
   vc.blueprint = veh["blueprint"].as<std::string>("vehicle.tesla.model3");
   vc.role_name = veh["role_name"].as<std::string>("");
   vc.generation = veh["generation"].as<std::string>("2");
-  vc.color = veh["color"].as<std::string>("");
+  // yaml-cpp turns `null` into the string "null", not the fallback.
+  if (veh["color"].IsScalar()) vc.color = veh["color"].as<std::string>();
 
   // Manual control override from parameter
   std::string mc_override;
