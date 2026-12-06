@@ -56,7 +56,24 @@ pip3 install thirdparty_lib/carla/carla-0.9.16-cp310-cp310-linux_x86_64.whl
 make setup_ros2_workspace
 ```
 
-### 4. Run the simulator
+### 4. Tune the kernel for sensor streaming
+
+```bash
+make setup_sensor_kernel
+```
+
+Raises the kernel socket buffers, network backlog and IP fragment limits so
+high-rate camera and LiDAR streams over DDS are not dropped or throttled. The
+target prints each value before and after, asks for `sudo` once, and writes
+`/etc/sysctl.d/61-asurt-sensors.conf`, so the settings survive a reboot.
+The buffer size defaults to 256 MiB; override it with
+`NET_BUF=<bytes> make setup_sensor_kernel`.
+
+> [!IMPORTANT]
+> Run this on the host, also when you use Docker: the container shares the
+> host's network stack, so it uses the host's kernel settings.
+
+### 5. Run the simulator
 
 ```bash
 make launch_carla_sim && \
@@ -86,6 +103,13 @@ visible inside the container without rebuilding the image.
 
   ```bash
   make download_carla_assets
+  ```
+
+- The sensor-streaming kernel settings on the host
+  ([step 4](#4-tune-the-kernel-for-sensor-streaming)):
+
+  ```bash
+  make setup_sensor_kernel
   ```
 
 ### Build and start the container

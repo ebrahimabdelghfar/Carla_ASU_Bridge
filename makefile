@@ -224,3 +224,12 @@ exec_docker_compose:
 	$(DOCKER_COMPOSE) -f $(WORKSPACE)/docker/docker-compose.yml exec -e RMW_IMPLEMENTATION=$(RMW_IMPLEMENTATION) -it upolis_carla_simulator /bin/bash
 down_docker_compose:
 	@$(DOCKER_COMPOSE) -f $(WORKSPACE)/docker/docker-compose.yml down
+SENSOR_SYSCTL = net.core.rmem_max=$(NET_BUF) net.core.wmem_max=$(NET_BUF) net.core.rmem_default=33554432 \
+	net.core.netdev_max_backlog=30000 net.ipv4.ipfrag_high_thresh=134217728 net.ipv4.ipfrag_time=3
+setup_sensor_kernel:
+	@echo -e "$(YELLOW)── Kernel network memory for sensor streams (now -> target) ──$(NC)"
+	@for kv in $(SENSOR_SYSCTL); do k=$${kv%%=*}; printf '  %-30s %12s -> %s\n' "$$k" "$$(sysctl -n $$k)" "$${kv#*=}"; done
+	@printf '%s\n' $(SENSOR_SYSCTL) | sudo tee /etc/sysctl.d/61-asurt-sensors.conf >/dev/null
+	@sudo sysctl -q -w $(SENSOR_SYSCTL)
+	@for kv in $(SENSOR_SYSCTL); do k=$${kv%%=*}; v=$$(sysctl -n $$k); \
+		[ "$$v" = "$${kv#*=}" ] && echo -e "$(GREEN)  ok     $$k = $$v$(NC)" || echo -e "$(RED)  FAILED $$k = $$v$(NC)"; done
