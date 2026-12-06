@@ -62,9 +62,13 @@ RUN echo "source /opt/ros/humble/setup.bash" >> /root/.bashrc \
 EXPOSE 1-65535
 # CycloneDDS config so ROS 2 topics are discoverable from other LAN machines
 COPY docker/cyclonedds.xml /asurt/cyclonedds.xml
-RUN echo "export CYCLONEDDS_URI=file:///asurt/cyclonedds.xml" >> /root/.bashrc
+RUN echo "export CYCLONEDDS_URI=file:///asurt/cyclonedds.xml" >> /etc/bash.bashrc
 
 COPY --chown=developer:developer docker/entrypoint.sh /asurt/entrypoint.sh
 RUN chmod +x /asurt/entrypoint.sh
+
+RUN mkdir -p /asurt/build /asurt/install /asurt/log \
+    && chown -R developer:developer /asurt
+USER developer
 
 ENTRYPOINT ["/asurt/entrypoint.sh"]
