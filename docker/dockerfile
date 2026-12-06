@@ -7,7 +7,6 @@ RUN apt-get update -y && apt-get install -y \
     python-is-python3 \
     python3-colcon-common-extensions \
     build-essential \
-    clang-format \
     bash-completion \
     ros-humble-tf2-ros \
     ros-humble-sensor-msgs \
@@ -26,6 +25,7 @@ RUN apt-get update -y && apt-get install -y \
     libvulkan1 \
     vulkan-tools \
     binutils \
+    clang-format-14 \
     && rm -rf /var/lib/apt/lists/*
 
 ADD thirdparty_lib/carla/carla-0.9.16-cp310-cp310-linux_x86_64.whl /tmp/
@@ -44,8 +44,10 @@ RUN apt-get update && apt-get install -y sudo && rm -rf /var/lib/apt/lists/*
 RUN printf "pcm.!default {\n    type null\n}\n\nctl.!default {\n    type null\n}\n" > /etc/asound.conf
 
 # Create non-root developer user
-RUN groupadd -g 1000 developer && \
-    useradd -u 1000 -g developer -m -s /bin/bash developer && \
+ARG USER_UID=1000
+ARG USER_GID=1000
+RUN groupadd -o -g ${USER_GID} developer && \
+    useradd -o -u ${USER_UID} -g developer -m -s /bin/bash developer && \
     echo "developer ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
 
 # Set environment variables for non-root user
