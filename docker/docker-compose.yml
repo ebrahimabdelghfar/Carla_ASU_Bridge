@@ -18,17 +18,16 @@ services:
       - CYCLONEDDS_URI=file:///asurt/cyclonedds.xml
     volumes:
       - /tmp/.X11-unix:/tmp/.X11-unix
-      - ../src/ros_apps/carla_telemetry:/asurt/src/ros_apps/carla_telemetry
-      - ../src/ros_apps/carla_telemetry_cpp:/asurt/src/ros_apps/carla_telemetry_cpp
-      - ../src/ros_apps/ros-carla-msgs:/asurt/src/ros_apps/ros-carla-msgs
-      - ../thirdparty_lib/sim_manager_msgs:/asurt/src/ros_apps/sim_manager_msgs
-      - ../thirdparty_lib/carla:/asurt/thirdparty_lib/carla
-      - ../ASU_RT_Carla:/asurt/ASU_RT_Carla
-      - ../scripts:/asurt/scripts
-      - ../config:/asurt/config
-      - ../makefile:/asurt/makefile
+      - ..:/asurt
+      - sim_build:/asurt/build
+      - sim_install:/asurt/install
+      - sim_log:/asurt/log
     working_dir: /asurt
     runtime: nvidia
     command: tail -f /dev/null
     stdin_open: true
     tty: true
+volumes:
+  sim_build:
+  sim_install:
+  sim_log:
