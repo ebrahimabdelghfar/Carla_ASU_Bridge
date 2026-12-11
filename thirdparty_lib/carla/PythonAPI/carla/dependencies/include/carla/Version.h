@@ -9,7 +9,7 @@
 namespace carla {
 
   constexpr const char *version() {
-    return "d8db373cb-dirty";
+    return "4342122ba-dirty";
   }
 
 } // namespace carla
