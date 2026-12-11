@@ -89,14 +89,16 @@ dynamic_props:
 # Ego Vehicle
 vehicle:
   # CARLA blueprint filter string (partial match allowed, e.g. "vehicle.*")
-  # vehicle.imeche.adsdv
-  blueprint: "vehicle.vehicle.asurt_fsai"
+  # IMechE Formula Student AI ADS-DV. Previous ego: "vehicle.vehicle.asurt_fsai"
+  # (its physics values below are in git history).
+  blueprint: "vehicle.imeche.adsdv"
 
   # role_name is used as the ROS actor name (visible in /carla/<role_name>/...)
   role_name: "hero"
 
-  # Actor generation filter: "1", "2", or "All"
-  generation: "2"
+  # Actor generation filter: "1", "2", "3", or "All". The ADS-DV is generation 3;
+  # any other value misses it and falls back to the first match with a warning.
+  generation: "3"
 
   # null → random recommended color; or "R,G,B" string e.g. "255,0,0"
   color: null
@@ -111,17 +113,18 @@ vehicle:
     # Seconds the gearbox takes to change gears (both modes)
     gear_switch_time: 0.0
 
-    # Clutch strength (kg*m^2/s) — affects engine braking at lift-off
-    clutch_strength: 100000.0
+    # Clutch strength (kg*m^2/s) — affects engine braking at lift-off.
+    # 10 = the PhysX default the ADS-DV blueprint was validated with.
+    clutch_strength: 10.0
 
-    # Fixed ratio from transmission output shaft to wheels
-    final_ratio: 1.0
+    # Fixed ratio from transmission output shaft to wheels (ADS-DV belt drive 3.5:1)
+    final_ratio: 3.5
 
     # Forward gear table.  Each entry: ratio, down_ratio, up_ratio.
     # down_ratio / up_ratio are fractions of max_rpm for auto-shift.
     # Leave as [] to keep the blueprint defaults.
     forward_gears:
-      - { ratio: 1.00, down_ratio: 0.00, up_ratio: 0.00 }   # 1st
+      - { ratio: 1.00, down_ratio: 0.00, up_ratio: 1.00 }   # single speed (EV)
 
   # Drive Mode
   # CARLA does not have a single "drive mode" property.  Drive mode is
@@ -130,6 +133,9 @@ vehicle:
   #   RWD → front wheels: tire_friction ≈ 0.1
   #   AWD → all four wheels equal (uses physics.wheels values as-is)
   # vehicle.py reads this field and auto-adjusts wheel friction accordingly.
+  # The ADS-DV blueprint is rear-wheel drive natively (PhysX rear limited-slip
+  # differential), so it needs NO emulation: keep "AWD" (= wheels as configured).
+  # "RWD" here would drop the front tyres to friction 0.1 and leave it no steering grip.
   drive_mode: "AWD"     # "FWD" | "RWD" | "AWD"
 
   # Engine & Physics
@@ -137,10 +143,12 @@ vehicle:
     # Set to false to skip apply_physics_control() and keep blueprint defaults.
     enabled: true
 
-    mass: 240.0              # kg
-    drag_coefficient: 0.426     # aerodynamic Cd
+    mass: 255.0              # kg (FSDS ADS-DV model)
+    drag_coefficient: 0.3       # aerodynamic Cd (FSDS ADS-DV model)
 
-    # Whether to override the blueprint's default center of mass
+    # Whether to override the blueprint's default center of mass.
+    # false keeps the ADS-DV blueprint's CG: 25 cm above ground (chassis hull
+    # centroid 33.2 cm, nudged -8.18 cm in the asset).
     override_center_of_mass: false
     # Centre of mass offset from actor origin (metres, CARLA frame).
     # The blueprint leaves this at the actor origin, i.e. CG at ground level,
@@ -149,60 +157,69 @@ vehicle:
     # 1.19 m track). 0.30 m is the CG height of an FS car with the driver in.
     center_of_mass: { x: 0.0, y: 0.0, z: 0.0 }
 
-    # Maximum engine RPM
-    max_rpm: 1700.00          # peak engine RPM
-    moi: 0.01                  # engine moment of inertia (kg*m^2)
+    # Saietta 119R-68 drive motor (ADS-DV spec), one motor on the rear axle.
+    max_rpm: 4000.00          # motor max speed
+    moi: 0.02                  # rotor inertia (kg*m^2), estimate: ~4 kg disc at r ~0.1 m
 
-    damping_rate_full_throttle:                   0.15
-    # Nonzero so a lifted-throttle driveline actually decays; at 0.0 a coasting
-    # car never slows and the low-speed creep chatters.
-    damping_rate_zero_throttle_clutch_engaged:    0.5
-    damping_rate_zero_throttle_clutch_disengaged: 0.5
+    # Motor friction, not a combustion engine's: the PhysX default 0.15 cost
+    # 0.15 x w Nm (63 Nm at 4000 rpm against a 40.6 Nm motor) and capped the
+    # car at 55 km/h. 0.01 gives 0-100 km/h in 14.8 s, top 108.7 km/h.
+    damping_rate_full_throttle:                   0.01
+    damping_rate_zero_throttle_clutch_engaged:    2.0
+    damping_rate_zero_throttle_clutch_disengaged: 0.35
 
+    # [rpm, Nm]: 55.7 Nm peak to the 17 kW (48 V) corner at 2915 rpm, then
+    # constant power to 4000 rpm (ADS-DV spec).
     torque_curve:
-      - [0.0,   300.0]
-      - [738.5, 900.0]
-      - [1700.0, 300.0]
+      - [0.0,    55.7]
+      - [2915.0, 55.7]
+      - [3500.0, 46.4]
+      - [4000.0, 40.6]
 
     # Steering limit curve: [[speed_kmh, max_steer_fraction], ...]
-    # At 0 km/h → full steering (1.0); at 120 km/h → 30 % of max.
+    # Drive-by-wire ADS-DV: full lock at any speed.
     steering_curve:
       - [0.0,   1.0]
       - [60.0,  1.0]
       - [120.0, 1.0]
 
-    # Enable PhysX sweep-based wheel collision (more realistic, slower)
-    use_sweep_wheel_collision: true
+    # Enable PhysX sweep-based wheel collision (more realistic, slower).
+    # false = raycast wheels, what the ADS-DV was validated with.
+    use_sweep_wheel_collision: false
 
+    # ADS-DV wheels: 13" rim, 0.516 m tyre (radius from the model). Front steer
+    # +-21 deg (ADS-DV CAN spec). damping_rate 0.05: the UE default 0.25 held
+    # top speed at 92 km/h. Brakes: estimate for ~1.5 g at 255 kg, 60/40 front.
+    # tire_friction 3.5 = CARLA's calibrated value the ADS-DV was validated with.
     wheels:
-      - position: "FL"                 # front-left
-        tire_friction: 1.0
-        damping_rate: 1.0
-        max_steer_angle: 16.0          # degrees
-        radius: 25.0                   # centimetres
-        max_brake_torque: 300.0       # N*m
-        max_handbrake_torque: 500.0   # N*m
-      - position: "FR"                 # front-right
-        tire_friction: 1.0
-        damping_rate: 1.0
-        max_steer_angle: 16.0
-        radius: 25.0
-        max_brake_torque: 300.0
-        max_handbrake_torque: 500.0
-      - position: "RL"                 # rear-left
-        tire_friction: 1.0
-        damping_rate: 1.0
-        max_steer_angle: 0.0
-        radius: 25.0
-        max_brake_torque: 300.0
-        max_handbrake_torque: 500.0
-      - position: "RR"                 # rear-right
-        tire_friction: 1.0
-        damping_rate: 1.0
-        max_steer_angle: 0.0
-        radius: 25.0
-        max_brake_torque: 300.0
-        max_handbrake_torque: 500.0
+      - position: "FL"
+        tire_friction: 3.5
+        damping_rate: 0.05
+        max_steer_angle: 21.0          # degrees
+        radius: 25.8                   # centimetres
+        max_brake_torque: 290.0       # N*m
+        max_handbrake_torque: 0.0   # N*m (handbrake acts on the rear axle)
+      - position: "FR"
+        tire_friction: 3.5
+        damping_rate: 0.05
+        max_steer_angle: 21.0          # degrees
+        radius: 25.8                   # centimetres
+        max_brake_torque: 290.0       # N*m
+        max_handbrake_torque: 0.0   # N*m (handbrake acts on the rear axle)
+      - position: "RL"
+        tire_friction: 3.5
+        damping_rate: 0.05
+        max_steer_angle: 0.0          # degrees
+        radius: 25.8                   # centimetres
+        max_brake_torque: 195.0       # N*m
+        max_handbrake_torque: 195.0   # N*m (handbrake acts on the rear axle)
+      - position: "RR"
+        tire_friction: 3.5
+        damping_rate: 0.05
+        max_steer_angle: 0.0          # degrees
+        radius: 25.8                   # centimetres
+        max_brake_torque: 195.0       # N*m
+        max_handbrake_torque: 195.0   # N*m (handbrake acts on the rear axle)
 
 # GPS World Origin
 # The CARLA world (0, 0, 0) is mapped to this geographic coordinate.
@@ -651,13 +668,14 @@ control:
 
   # RPM value that maps to full throttle (1.0) in CARLA.
   #   throttle = |velocity_rpm| / max_rpm    (clamped to [0, 1])
-  max_rpm: 1700.00
+  # ADS-DV wheel rpm at the motor's 4000 rpm through the 3.5:1 belt.
+  max_rpm: 1142.9
 
   # Max steering angle (degrees) that maps to full steer (±1.0) in CARLA.
   #   carla_steer = -steering_angle_deg / max_steer_deg   (+ left → − right)
   # Only used by vehicle_interface mode — ackermann_drive sends the commanded
   # angle to CARLA's native controller directly in radians, unclamped here.
-  max_steer_deg: 16.0
+  max_steer_deg: 21.0
   # Speed cap (km/h) — applies to both modes (ackermann_drive clamps the
   # commanded speed before handing it to CARLA's native controller).
   max_velocity_kmh: 100.0
