@@ -89,6 +89,7 @@ dynamic_props:
 # Ego Vehicle
 vehicle:
   # CARLA blueprint filter string (partial match allowed, e.g. "vehicle.*")
+  # vehicle.imeche.adsdv
   blueprint: "vehicle.vehicle.asurt_fsai"
 
   # role_name is used as the ROS actor name (visible in /carla/<role_name>/...)

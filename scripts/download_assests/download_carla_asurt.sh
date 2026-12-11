@@ -3,7 +3,7 @@
 # go to workspace root
 cd "$(dirname "$0")/../.."
 
-URL="https://engasuedu-my.sharepoint.com/:u:/g/personal/2301465_eng_asu_edu_eg/IQD4YytzmGiUSp_uHSNfLgpLAcBYgLsy1pdf0Ge9Z_d9QI8?e=DGcpwF&download=1"
+URL="https://drive.usercontent.google.com/download?id=1xKxwrp7nacJ1eLOzSwjM1m0HMaH4qT5H&export=download&confirm=t"
 TAR_FILE="ASU_RT_Carla.tar.gz"
 
 echo "Download tar..."
