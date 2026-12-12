@@ -124,7 +124,7 @@ vehicle:
     # down_ratio / up_ratio are fractions of max_rpm for auto-shift.
     # Leave as [] to keep the blueprint defaults.
     forward_gears:
-      - { ratio: 1.00, down_ratio: 0.00, up_ratio: 1.00 }   # single speed (EV)
+      - { ratio: 1.00, down_ratio: 0.00, up_ratio: 0.00 }   # single speed (EV)
 
   # Drive Mode
   # CARLA does not have a single "drive mode" property.  Drive mode is
@@ -185,7 +185,7 @@ vehicle:
 
     # Enable PhysX sweep-based wheel collision (more realistic, slower).
     # false = raycast wheels, what the ADS-DV was validated with.
-    use_sweep_wheel_collision: false
+    use_sweep_wheel_collision: true
 
     # ADS-DV wheels: 13" rim, 0.516 m tyre (radius from the model). Front steer
     # +-21 deg (ADS-DV CAN spec). damping_rate 0.05: the UE default 0.25 held
@@ -193,28 +193,28 @@ vehicle:
     # tire_friction 3.5 = CARLA's calibrated value the ADS-DV was validated with.
     wheels:
       - position: "FL"
-        tire_friction: 3.5
+        tire_friction: 1.0
         damping_rate: 0.05
         max_steer_angle: 21.0          # degrees
         radius: 25.8                   # centimetres
         max_brake_torque: 290.0       # N*m
         max_handbrake_torque: 0.0   # N*m (handbrake acts on the rear axle)
       - position: "FR"
-        tire_friction: 3.5
+        tire_friction: 1.0
         damping_rate: 0.05
         max_steer_angle: 21.0          # degrees
         radius: 25.8                   # centimetres
         max_brake_torque: 290.0       # N*m
         max_handbrake_torque: 0.0   # N*m (handbrake acts on the rear axle)
       - position: "RL"
-        tire_friction: 3.5
+        tire_friction: 1.0
         damping_rate: 0.05
         max_steer_angle: 0.0          # degrees
         radius: 25.8                   # centimetres
         max_brake_torque: 195.0       # N*m
         max_handbrake_torque: 195.0   # N*m (handbrake acts on the rear axle)
       - position: "RR"
-        tire_friction: 3.5
+        tire_friction: 1.0
         damping_rate: 0.05
         max_steer_angle: 0.0          # degrees
         radius: 25.8                   # centimetres
