@@ -174,7 +174,11 @@ make down_docker_compose
 
 ## Demo
 
-https://github.com/user-attachments/assets/8a7885ac-42ba-4e7f-9a16-554fe6fa74c3
+
+
+https://github.com/user-attachments/assets/2e58af26-dad0-4858-b901-fbe0ca09b6b3
+
+
 
 ---
 
