@@ -277,11 +277,24 @@ void CarlaVehicle::apply_physics(const PhysicsConfig& phys) {
 }
 
 void CarlaVehicle::tick() {
-  if (sync_mode_ && running_ && world_) {
-    double t_rpc = PerfMonitor::tick();
-    world_->Tick(std::chrono::seconds(10));
-    perf.record("rpc.world_tick", t_rpc);
-  }
+  if (!(sync_mode_ && running_ && world_)) return;
+
+  // The server advances two frames per Tick() whenever the ticks are spaced
+  // out in wall time, so a fixed tick rate runs the world at 2x. Ticking only
+  // while sim time lags wall time holds the world at real time either way.
+  const double sim = world_->GetSnapshot().GetTimestamp().elapsed_seconds;
+  const auto now = std::chrono::steady_clock::now();
+  if (!pace_origin_) pace_origin_.emplace(now, sim);
+  const double wall =
+      std::chrono::duration<double>(now - pace_origin_->first).count();
+  const double ahead = (sim - pace_origin_->second) - wall;
+  if (ahead > 0.0) return;
+  // Re-anchor after a pause or stall instead of fast-forwarding to catch up.
+  if (ahead < -0.5) pace_origin_.emplace(now, sim);
+
+  double t_rpc = PerfMonitor::tick();
+  world_->Tick(std::chrono::seconds(10));
+  perf.record("rpc.world_tick", t_rpc);
 }
 
 void CarlaVehicle::pause() { running_ = false; }

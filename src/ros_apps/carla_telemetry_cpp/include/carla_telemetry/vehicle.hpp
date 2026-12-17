@@ -7,6 +7,7 @@
 #include <carla/client/World.h>
 #include <carla/rpc/EpisodeSettings.h>
 
+#include <chrono>
 #include <memory>
 #include <optional>
 #include <string>
@@ -130,6 +131,10 @@ class CarlaVehicle {
       original_settings_;  // snapshot before modification
   bool running_ = true;
   bool sync_mode_ = true;  // whether this client enabled sync mode
+
+  // Wall time and sim time at which real-time pacing was last anchored.
+  std::optional<std::pair<std::chrono::steady_clock::time_point, double>>
+      pace_origin_;
 
   int manual_control_pid_ = -1;  // -1 = not running
 };
